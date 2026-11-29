@@ -347,8 +347,8 @@ layout `"X"` is the key in X's place, not the letter printed on it.
 ### Fast forward
 
 Hold Tab, or the pad's right shoulder button, and the game
-runs at the speed the Controls page's Fast Forward row says: 3x as shipped,
-2x or 4x, or Off. It is the console run faster, not the game changed: every
+runs at the speed the Controls page's Fast Forward row says: Off as shipped,
+so the key does nothing until a speed is chosen there: 2x, 3x or 4x. It is the console run faster, not the game changed: every
 clock the game reads runs that many times faster, so it steps through exactly
 the frames it would have stepped through anyway, with the same scores and the
 same saves; the picture shows the latest frame at the display's rate, with
@@ -479,11 +479,17 @@ pad has not been tried here.
 ## In-game pages
 
 
-Options > **Graphics**, in three groups, in the order the page shows them.
+Options > **Graphics** opens on **Preset**. Original keeps every row as
+shipped. Enhanced turns on Widescreen, Wide HUD, Cutscene Fix, Photo Detail
+and Pokemon Detail, sets Anti-Aliasing to 8x (the port lowers it when the
+graphics card cannot carry it) and runs at the display's own frame rate.
+Render Scale stays Auto and Super Sampling Off in both, and the other rows
+stay as they are. The row says Custom once a row it sets is changed. The
+rows follow in three groups, in the order the page shows them.
 The display: Render Scale, Super Sampling, Anti-Aliasing, Frame Rate,
-Fullscreen, Buffering, Color Depth. The picture: Widescreen, Wide HUD,
+Fullscreen, Buffering, Color Depth. The picture: Widescreen, Wide HUD, HUD,
 Overscan Crop, 2D Detail, Filter, Texture Filter, Dither. The fixes:
-Cutscene Fix, Photo Detail, Jynx Recolor. Color Depth and Buffering take
+Cutscene Fix, Photo Detail, Pokemon Detail, Jynx Recolor. Color Depth and Buffering take
 effect after a restart; everything else applies while the page is open. The
 page's Frame Rate row runs Original, Display, then 60, 90, 120, 144, 165
 and 240: a number is the Manual mode (`fps_mode` 2) held at that rate by
@@ -841,12 +847,14 @@ the defaults below are that file's.
 | `three_point_filtering` | `true` | the console's texture filter (Texture Filter: Authentic) |
 | `crop_enabled` | `false` | Overscan Crop |
 | `crop_left`, `crop_right`, `crop_top`, `crop_bottom` | `16`, `16`, `12`, `12` | pixels hidden per side when the crop is on |
-| `intro_fix` | `false` | Cutscene Fix: skips the one frame the console drew from inside the player model at the end of the Beach and River intros, and lets Pikachu and the Zero-One go fully off the title screen, where the cartridge hides each one at once while part of it still shows at the left edge |
+| `intro_fix` | `false` | Cutscene Fix: skips the one frame the console drew from inside the player model at the end of the Beach and River intros; lets Pikachu and the Zero-One go fully off the title screen, where the cartridge hides each one at once while part of it still shows at the left edge; keeps the river's water flowing through the opening movie, where the cartridge's stops after about 3.3 seconds; and keeps effect particles, such as a sleeping Vileplume's smoke, until all of each has left the picture, where the cartridge drops each one as its center reaches the edge |
 | `photo_detail` | `false` | Photo Detail: Off draws Oak's photos and the album at native pixels as the console did; On serves them from the renderer's full-resolution render |
+| `pokemon_detail` | `false` | Pokemon Detail: every Pokémon in a course has a near model and a simpler far one, and the cartridge picks by distance. Off draws them as the cartridge does; On draws the near model wherever the far one would be. A Pokémon still appears and disappears at the cartridge's distance, and scores and photos do not change |
 | `jynx_vc` | `false` | Jynx Recolor, Jynx's face and hands: Off: the cartridge's black; On: the purple of the re-releases, matched to a published Virtual Console screenshot |
 | `save_file` | `1` | Save File on the Game page: 1 plays `saves/pokemonsnap.bin`, 2 to 4 play `saves/pokemonsnap-2.bin` and on, each its own file starting empty (the file appears when the game first saves); read at the next start |
 | `autosave` | `false` | Autosave on the Game page: On, the game's own save runs each time the lab opens with anything the last save does not hold; Off, the game saves only when asked, as the cartridge does |
 | `wide_hud` | `false` | Wide HUD: On puts the film counter against the wide picture's right edge and slides the R and Z icons out to it; Off leaves both at the 4:3 picture's edge, as the cartridge has them |
+| `hud` | `0` | HUD: 0 Original, the cartridge's; 1 Film Only, the button and item icons hidden in a course; 2 Off, the film counter too. With the camera down and raised; the viewfinder, its reticle and a Pokémon's name always show |
 | `interpolate_camera` | `true` | interpolate the view as well as objects (F4; no row on the Graphics page) |
 | `snap_station` | `false` | keep the Snap Station on port 4 from the title menu on, every start (see [SNAP-STATION.md](SNAP-STATION.md)) |
 | `pad_enabled` | `true` | `false` makes the port ignore every pad: none is opened, and the keyboard and mouse carry on |
@@ -854,7 +862,8 @@ the defaults below are that file's.
 | `pad_presets` | `{}` | each pad's own Pad Preset, by its vendor and product ids: `{"057E:2019": 2}`; Steam's virtual pad standing for a pad is that pad's ids and ` Steam` (`"057E:2019 Steam"`), since its buttons arrive laid out by Steam already |
 | `pad_sticks_swapped` | `false` | the right stick aims and the left works the C buttons (Stick Swap) |
 | `pad_deadzone` | `15` | the aiming stick's dead zone in percent of full travel, 0 to 40 in steps of five (Dead Zone) |
-| `fast_forward_speed` | `3` | the speed the held fast-forward key runs the game at: 1 Off, 2, 3 or 4 (Fast Forward) |
+| `fast_forward_speed` | `1` | the speed the held fast-forward key runs the game at: 1 Off, 2, 3 or 4 (Fast Forward). Off as shipped; a file that held 3, the old default, is set to 1 once |
+| `fast_forward_reset` | `true` | written to every file: the one change of a stored 3 to Off has been made, so a 3 chosen afterwards is kept |
 | `slow_motion_speed` | `1` | how much slower the held slow-motion key runs the game: 1 Off, 2 half speed, 4 a quarter (Slow Motion) |
 | `mouse_aim` | `true` | the mouse aims while a course runs and the window has focus ("Controls"), but not during the title's attract demo, which only A or Start ends, as on the cartridge (a click is A); its buttons work whenever the window has focus, through `keys` |
 | `custom_pointer` | `true` | the pointer on the menus is the port's own, an arrow carrying a camera lens whose shutter closes on a click; `false` keeps the system's. The Controls page's Pointer row (Camera or System) sets it |

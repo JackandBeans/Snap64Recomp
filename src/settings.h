@@ -123,6 +123,11 @@ struct Settings {
     // patches/src/title_exit_patch.c runs each on until the sprite is wholly
     // past the left edge (-45 for Pikachu, -60 for the ZERO-ONE); it reads
     // the same byte once as each mover starts.
+    // And the opening movie's river: the water's texture scripts scroll for
+    // their first cycle of 100 frames only, so the ROM's water stands still
+    // from 3.3 seconds in. On, patches/src/movie_water_patch.c starts each
+    // script again at the end of its cycle, as the River course plays the
+    // same water; it reads the byte once as the movie starts.
     bool  intro_fix         = false;
     // The game shows every photo -- the review window after a shot, Oak's
     // check, the album -- by rendering it into a 320x210 buffer in RAM at
@@ -160,6 +165,27 @@ struct Settings {
     // Mailbox byte 0x80C0004D, the GRAPHICS page's Wide HUD row (field 16,
     // past the full bank at +0x08).
     bool  wide_hud          = false;
+    // Every Pokemon in a course has two models of each part, a near one and
+    // a far one with fewer triangles and textures, and the cartridge's
+    // display lists pick between them by depth (two G_BRANCH_Z in a row on
+    // one vertex, near first). At the console's 320x240 the far model covers
+    // few pixels; at a high resolution the step from far to near shows. On,
+    // the renderer draws the near model wherever the far one would be
+    // (lib/rt64 RSP::branchZ, userConfig.snapNearDetail). The far limit still
+    // decides whether a part is drawn, so a Pokemon appears and vanishes at
+    // the cartridge's distance. Off by default: the cartridge's models.
+    // Mailbox byte 0x80C0004F, the GRAPHICS page's Pokemon Detail row (field 17);
+    // rt64_render_context.cpp copies it into RT64's userConfig on every
+    // config push, so a page edit applies at the next display list.
+    bool  pokemon_detail    = false;
+    // The ride's HUD, the GRAPHICS page's HUD row (field 18, mailbox byte
+    // 0x80C00041): 0 Original, every piece as the cartridge draws it; 1 Film
+    // Only, the film counter stays and every button and item icon goes; 2
+    // Off, the counter goes as well. In a course, with the camera down and
+    // raised alike (src/rect_tags.cpp). The viewfinder's frame, its reticle,
+    // a Pokemon's name, messages, the pause and every menu always stay, and
+    // the items work as ever: only their pictures are left out.
+    int   hud               = 0;
     // The Pokemon Snap Station on controller port 4 (snap_station.h): the
     // Blockbuster kiosk's sticker printer, which the retail cartridge knows
     // how to drive. On, the Gallery shows its Print button, and printing
@@ -249,8 +275,15 @@ struct Settings {
     // unchanged; the screen shows its latest frame at the display's rate and
     // the sound plays quicker and higher, as a tape does. The Controls page's
     // Fast Forward row (mailbox byte 0x80C0006C: 0 Off, then 2x, 3x, 4x as
-    // 1..3) and the file both set it.
-    int   fast_forward_speed = 3;
+    // 1..3) and the file both set it. Off as shipped (it was 3x until Nov 29
+    // 2026: a right shoulder held by accident ran the game three times as
+    // fast), so a player turns it on by choosing a speed.
+    int   fast_forward_speed = 1;
+    // Set once a file has had the one change of the old default: a stored
+    // fast_forward_speed of 3, which the file cannot tell from 3x chosen on
+    // purpose, became Off. With the mark, every stored speed is kept as it
+    // is; every file is written with it, so the change happens once.
+    bool  fast_forward_reset = true;
     // Slow motion: how much slower the game runs while the slow-motion key
     // is held (the keys table's slow_motion entry; Space or the left stick
     // pressed in as shipped): 1 is Off, 2 half speed, 4 a quarter. The same

@@ -683,13 +683,63 @@ static void snap_close_sprite_group(uint8_t* rdram) {
     }
 }
 
-// The resident library, used during a course.
+// The GRAPHICS page's HUD row (settings.h hud): Film Only hides the course's
+// eight icons -- the three items with their press animations, the zoom and
+// the dash, and the three the raised camera brings (the zoom-off and dash
+// pair and the take-photo button) -- and Off the film counter's four
+// sprites as well, with the camera down and raised alike. Hidden by the
+// sprite library's own path: the hidden bit is set for this one draw and
+// cleared after it (spX2Draw below), so the game never sees it and the
+// items work as ever. The viewfinder's frame (the narrowed view itself, not
+// a sprite), its reticle, a Pokemon's name, messages, the pause, END and
+// every menu are never hidden.
+constexpr uint32_t HudIconCount = 8;
+
+static bool snap_hud_hides(uint8_t* rdram, uint32_t sprite) {
+    const int hud = snap::settings().hud;
+    if ((hud <= 0) || !snap::g_app_level_resident.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    if (!snap::valid_ram_address(sprite) || !snap::valid_ram_address(sprite - snap::SObjFromSprite)) {
+        return false;
+    }
+    const uint32_t sobj = sprite - snap::SObjFromSprite;
+    if (hud >= 2) {
+        const uint32_t film = static_cast<uint32_t>(MEM_W(0, (gpr)(int32_t)snap::FilmCounterObject));
+        if (snap::valid_ram_address(film) && (static_cast<uint32_t>(MEM_W(snap::SObjOwner, (gpr)(int32_t)sobj)) == film)) {
+            return true;
+        }
+    }
+    for (uint32_t icon = 0; icon < HudIconCount; icon++) {
+        const uint32_t entry = snap::IconObjects + icon * snap::IconObjectSize;
+        if (static_cast<uint32_t>(MEM_W(snap::IconObjectSObj, (gpr)(int32_t)entry)) == sobj) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The resident library, used during a course. A sprite the HUD row hides
+// takes the library's hidden path for this draw alone: the bit set here,
+// cleared after the draw, before anything else can read the sprite.
 extern "C" void spX2Draw(uint8_t* rdram, recomp_context* ctx) {
     const uint32_t sprite = static_cast<uint32_t>(ctx->r4);
+    bool hudHidden = false;
+    if (snap_hud_hides(rdram, sprite)) {
+        const uint32_t attr = static_cast<uint32_t>(MEM_HU(snap::SpriteFlagsOffset, (gpr)(int32_t)sprite));
+        if ((attr & snap::SpriteHiddenFlag) == 0u) {
+            MEM_H(snap::SpriteFlagsOffset, (gpr)(int32_t)sprite) = static_cast<int16_t>(attr | snap::SpriteHiddenFlag);
+            hudHidden = true;
+        }
+    }
     const SnapWhole whole = snap_whole_open(rdram, sprite, snap::ResidentClip);
     snap_tag_sprite(rdram, ctx);
     __real_spX2Draw(rdram, ctx);
     snap_whole_close(rdram, sprite, whole);
+    if (hudHidden) {
+        const uint32_t attr = static_cast<uint32_t>(MEM_HU(snap::SpriteFlagsOffset, (gpr)(int32_t)sprite));
+        MEM_H(snap::SpriteFlagsOffset, (gpr)(int32_t)sprite) = static_cast<int16_t>(attr & ~snap::SpriteHiddenFlag);
+    }
 }
 
 // The words a strip of the pages' pool may write, or 0 for an object that is

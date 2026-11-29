@@ -232,19 +232,28 @@ INSTRUCTION_PATCHES = [
     ('auThreadMain', 0x80022278,
      'ctx->r14 = MEM_W(ctx->r24, 0X4);',
      'ctx->r14 = S32(snap_audio_remaining_bytes());'),
-    # fx_draw's on-screen test: a particle whose projected x lies outside the
-    # console's picture, -1..1 in the projection's own units, is not drawn (the
-    # test at 0x800A4C8C rejects x below -1, the one at 0x800A4C9C above 1;
-    # y and depth keep their tests). Under Widescreen the picture is wider by
-    # the renderer's factor, which snap_fx_x_bound (src/fx_tags.cpp) returns
-    # as the bound to use -- 1.0 on every 4:3 screen, so the test is the
-    # cartridge's own there.
+    # fx_draw's on-screen test: a particle whose projected center lies outside
+    # the console's picture, -1..1 in the projection's own units, is not drawn
+    # at all (the test at 0x800A4C8C rejects x below -1, the one at 0x800A4C9C
+    # above 1, 0x800A4CB4 y below -1, 0x800A4CC4 y above 1; depth keeps its
+    # test). Under Widescreen the picture is wider by the renderer's factor,
+    # which snap_fx_x_bound (src/fx_tags.cpp) gives. With Cutscene Fix on, the
+    # scene's pass keeps a particle until all of it has left the picture
+    # (snap_fx_x_edge, snap_fx_y_edge: the bound grown by its own size); off,
+    # and on every other pass, the bounds are today's -- on a 4:3 screen the
+    # cartridge's own test.
     ('fx_draw', 0x800A4C8C,
      'c1cs = ctx->f12.fl < ctx->f8.fl;',
-     'c1cs = ctx->f12.fl < -snap_fx_x_bound();'),
+     'c1cs = ctx->f12.fl < -snap_fx_x_edge_first(rdram, ctx);'),
     ('fx_draw', 0x800A4C9C,
      'c1cs = ctx->f30.fl < ctx->f12.fl;',
-     'c1cs = snap_fx_x_bound() < ctx->f12.fl;'),
+     'c1cs = snap_fx_x_edge(rdram, ctx) < ctx->f12.fl;'),
+    ('fx_draw', 0x800A4CB4,
+     'c1cs = ctx->f14.fl < ctx->f10.fl;',
+     'c1cs = ctx->f14.fl < -snap_fx_y_edge(rdram, ctx);'),
+    ('fx_draw', 0x800A4CC4,
+     'c1cs = ctx->f30.fl < ctx->f14.fl;',
+     'c1cs = snap_fx_y_edge(rdram, ctx) < ctx->f14.fl;'),
     # The viewport's x translate, read once per camera pass and used for every
     # particle's rectangle. The game draws each particle as a scissored
     # rectangle, whose left edge is clamped to zero, so a particle left of the
@@ -257,13 +266,36 @@ INSTRUCTION_PATCHES = [
     ('fx_draw', 0x800A49DC,
      'MEM_W(0X214, ctx->r29) = ctx->f8.u32l;',
      'MEM_W(0X214, ctx->r29) = snap_fx_x_translate(ctx->f8.u32l);'),
+    # A puff the picture's top or left edge cuts, between the game's frames
+    # (src/fx_tags.cpp, fx_pass_align): the four corners of the particle's
+    # rectangle, as they move from the float registers into the integer ones
+    # that gSPScisTextureRectangle clamps and packs (effect.c:1232; xh, yh, xl,
+    # yl in that order), get the scene pass's shift added. It is zero unless
+    # the alignment that moves them back is in the display list.
+    ('fx_draw', 0x800A5B3C,
+     'ctx->r4 = (int32_t)ctx->f8.u32l;',
+     'ctx->r4 = (int32_t)snap_fx_rect_x((int32_t)ctx->f8.u32l);'),
+    ('fx_draw', 0x800A5B68,
+     'ctx->r2 = (int32_t)ctx->f10.u32l;',
+     'ctx->r2 = (int32_t)snap_fx_rect_y((int32_t)ctx->f10.u32l);'),
+    ('fx_draw', 0x800A5B70,
+     'ctx->r4 = (int32_t)ctx->f4.u32l;',
+     'ctx->r4 = (int32_t)snap_fx_rect_x((int32_t)ctx->f4.u32l);'),
+    ('fx_draw', 0x800A5BC4,
+     'ctx->r8 = (int32_t)ctx->f6.u32l;',
+     'ctx->r8 = (int32_t)snap_fx_rect_y((int32_t)ctx->f6.u32l);'),
 ]
 
 # What the rewritten statements call; declared in funcs.h like the callbacks.
 PATCH_DECLS = [
     'uint32_t snap_audio_remaining_bytes(void);',
     'float snap_fx_x_bound(void);',
+    'float snap_fx_x_edge(uint8_t* rdram, recomp_context* ctx);',
+    'float snap_fx_x_edge_first(uint8_t* rdram, recomp_context* ctx);',
+    'float snap_fx_y_edge(uint8_t* rdram, recomp_context* ctx);',
     'uint32_t snap_fx_x_translate(uint32_t bits);',
+    'int32_t snap_fx_rect_x(int32_t q2);',
+    'int32_t snap_fx_rect_y(int32_t q2);',
 ]
 
 

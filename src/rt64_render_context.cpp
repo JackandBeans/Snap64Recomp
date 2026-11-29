@@ -539,6 +539,7 @@ public:
         }
         app_->userConfig.snapPhotoDetail = snap::settings().photo_detail;
         app_->userConfig.snapJynxVC = snap::settings().jynx_vc;
+        app_->userConfig.snapNearDetail = snap::settings().pokemon_detail;
 
         // Changing the sample count is the one setting that has to rebuild
         // the render targets and the shader cache; RT64 only did that from

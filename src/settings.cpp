@@ -162,6 +162,8 @@ static SettingsRead read_settings_file(const std::filesystem::path& path, Settin
         s.photo_detail       = j.value("photo_detail", s.photo_detail);
         s.jynx_vc            = j.value("jynx_vc", s.jynx_vc);
         s.wide_hud           = j.value("wide_hud", s.wide_hud);
+        s.pokemon_detail     = j.value("pokemon_detail", s.pokemon_detail);
+        s.hud                = std::clamp(j.value("hud", s.hud), 0, 2);
         s.snap_station       = j.value("snap_station", s.snap_station);
         s.save_file          = std::clamp(j.value("save_file", s.save_file), 1, 4);
         s.autosave           = j.value("autosave", s.autosave);
@@ -184,6 +186,16 @@ static SettingsRead read_settings_file(const std::filesystem::path& path, Settin
         s.pad_sticks_swapped = j.value("pad_sticks_swapped", s.pad_sticks_swapped);
         s.pad_deadzone       = std::clamp(j.value("pad_deadzone", s.pad_deadzone), 0, 40);
         s.fast_forward_speed = std::clamp(j.value("fast_forward_speed", s.fast_forward_speed), 1, 4);
+        // Fast Forward became Off as shipped on Nov 29 2026. A file written
+        // before that holds the old default 3 for a player who never chose
+        // a speed, and 3 for one who chose 3x: one change of a stored 3 to
+        // Off, once, marked in the file (fast_forward_reset), which every
+        // later save writes. 2 and 4, and Slow Motion, are kept as stored.
+        if (!j.value("fast_forward_reset", false) && (s.fast_forward_speed == 3)) {
+            s.fast_forward_speed = 1;
+            printf("[SNAP-CFG] Fast Forward's stored 3x, the old default, is Off now (once); a speed chosen on the Controls page is kept\n");
+        }
+        s.fast_forward_reset = true;
         {
             const int slow = j.value("slow_motion_speed", s.slow_motion_speed);
             s.slow_motion_speed = (slow < 2) ? 1 : ((slow < 4) ? 2 : 4);
@@ -230,10 +242,10 @@ static SettingsRead read_settings_file(const std::filesystem::path& path, Settin
         // Any field the file has never carried marks it for rewriting, so an
         // upgraded file gains the new keys (and keys_help) on the next flush
         // rather than staying silent about them.
-        s_fields_missing = !j.contains("window_maximized") || !j.contains("wide_hud") || !j.contains("save_file") || !j.contains("gyro_aim") || !j.contains("pad_enabled") ||
+        s_fields_missing = !j.contains("window_maximized") || !j.contains("wide_hud") || !j.contains("pokemon_detail") || !j.contains("hud") || !j.contains("save_file") || !j.contains("gyro_aim") || !j.contains("pad_enabled") ||
                            !j.contains("keys_help") || !j.contains("pad_layout") || !j.contains("pad_presets") ||
                            !j.contains("pad_sticks_swapped") || !j.contains("pad_deadzone") ||
-                           !j.contains("fast_forward_speed") || !j.contains("slow_motion_speed") || !j.contains("autosave");
+                           !j.contains("fast_forward_speed") || !j.contains("fast_forward_reset") || !j.contains("slow_motion_speed") || !j.contains("autosave");
         out = s;
         return SettingsRead::Ok;
     } catch (const std::exception& e) {
@@ -412,6 +424,8 @@ bool save_settings() {
         {"photo_detail",          copy.photo_detail},
         {"jynx_vc",               copy.jynx_vc},
         {"wide_hud",              copy.wide_hud},
+        {"pokemon_detail",        copy.pokemon_detail},
+        {"hud",                   copy.hud},
         {"snap_station",          copy.snap_station},
         {"save_file",             copy.save_file},
         {"autosave",              copy.autosave},
@@ -424,6 +438,7 @@ bool save_settings() {
         {"pad_sticks_swapped",    copy.pad_sticks_swapped},
         {"pad_deadzone",          copy.pad_deadzone},
         {"fast_forward_speed",    copy.fast_forward_speed},
+        {"fast_forward_reset",    copy.fast_forward_reset},
         {"slow_motion_speed",     copy.slow_motion_speed},
         {"mouse_sensitivity",     copy.mouse_sensitivity},
         {"mouse_invert_y",        copy.mouse_invert_y},

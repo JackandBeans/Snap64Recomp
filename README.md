@@ -68,10 +68,10 @@ The rest of the documentation is listed [near the end](#documentation).
 These steps are for Windows. Linux and the Steam Deck are [further
 down](#linux-and-steam-deck).
 
-1. Download `Snap64Recomp-1.1.8-win64.zip` from the
+1. Download `Snap64Recomp-1.1.9-win64.zip` from the
    [Releases](https://github.com/JackandBeans/Snap64Recomp/releases/latest)
    page and unpack it anywhere. It holds one folder,
-   `Snap64Recomp-1.1.8-win64`, with `Snap64Recomp.exe` inside. Nothing has
+   `Snap64Recomp-1.1.9-win64`, with `Snap64Recomp.exe` inside. Nothing has
    to be installed.
 2. Have your ROM of the US cartridge ready. (A ROM is the cartridge's
    contents, read out into one file.) Put it next to `Snap64Recomp.exe`
@@ -111,7 +111,7 @@ bug report.
 ## Screenshots
 
 <table><tr>
-<td><a href="docs/screenshots/01s-title-118.png"><img src="docs/screenshots/01s-title-118.png" width="400" alt="The title screen"></a></td>
+<td><a href="docs/screenshots/01t-title-119.png"><img src="docs/screenshots/01t-title-119.png" width="400" alt="The title screen"></a></td>
 <td><a href="docs/screenshots/03-course-select.png"><img src="docs/screenshots/03-course-select.png" width="400" alt="Course select"></a></td>
 </tr><tr>
 <td><a href="docs/screenshots/04-beach.png"><img src="docs/screenshots/04-beach.png" width="400" alt="The Beach: Surfing Pikachu"></a></td>
@@ -139,8 +139,9 @@ picture. The full set, with a caption for each, is in
   system's SDL2 and GTK 3; x86_64, or ARM64 for the tarball built for it.
   The Linux builds are experimental.
 * **macOS:** macOS 14 (Sonoma) or newer, on Apple Silicon or Intel; one app
-  runs on both. The Mac build has run on GitHub's virtual Mac and not yet on
-  a physical one (see [macOS](#macos)).
+  runs on both. The Mac build runs on GitHub's virtual Mac, and one physical
+  Mac has reported, an Intel one; no Apple Silicon Mac has yet (see
+  [macOS](#macos)).
 * **Android (beta):** Android 10 or newer on a 64-bit (arm64) phone or
   handheld, with a Vulkan 1.2 driver. It has run on one phone, with a
   Snapdragon 8 Elite (see [Android](#android-beta)).
@@ -307,8 +308,14 @@ Rendering is Metal. Mods load as on the other platforms.
 What has been seen: GitHub's own Mac builds the app and runs it on every
 release candidate, and on it the game boots to the intro, plays the Beach
 with photos scored, loads a mod, and quits cleanly, natively and through
-Rosetta 2. No physical Mac has run it yet; the first report from one would
-be welcome, with `snap64.log` from the folder above.
+Rosetta 2. One physical Mac has reported, an Intel MacBook Pro with Iris
+Plus graphics. 1.1.8 could not be played on it; antwakhub found the faults
+there and fixed them ([pull request
+#42](https://github.com/JackandBeans/Snap64Recomp/pull/42)), and with those
+fixes the Beach played with its photos scored. 1.1.9 has them, and has not
+itself run on a physical Mac yet. No Apple Silicon Mac has reported; a
+report from any Mac would be welcome, with `snap64.log` from the folder
+above.
 
 ## Android (beta)
 
@@ -417,8 +424,9 @@ Planned, roughly in this order.
    and on Android's emulator. It needs a handheld with its own pad, a phone
    with a Bluetooth pad, a phone with a Mali GPU, and hands on the touch
    controls.
-3. **A physical Mac.** The Mac build runs on GitHub's virtual Mac; it needs
-   someone with a physical one to try it.
+3. **More physical Macs.** One Intel Mac has reported, and 1.1.9 has the
+   fixes made on it. It needs someone with an Apple Silicon Mac, or another
+   Intel one, to try it.
 4. **A Linux desktop.** The native build has run under WSL and on a Deck,
    and on no Linux desktop yet. The first report from one would be welcome.
 5. **Linux on ARM64 and the Flatpak.** Both are built on GitHub's machines,
@@ -473,8 +481,8 @@ menus and a mod's hooks have run; the touch controls and a pad made in
 software have run on Android's emulator.
 
 Every release also passes an automated suite before it ships
-(`tools/release_check.py`). On the 1.1.8 executable it passed 47 of 47
-checks, and the station's 5 of 5. [VERIFICATION.md](docs/VERIFICATION.md) says what
+(`tools/release_check.py`). On the 1.1.9 executable it passed 47 of 47
+checks, the speed check on a second run, and the station's 5 of 5. [VERIFICATION.md](docs/VERIFICATION.md) says what
 each check does, what every release reported, and what has only been read
 from the code and not seen.
 
@@ -485,7 +493,7 @@ under WSL, N64Recomp for the game and the patches, CMake and MSVC on
 Windows, and a list of things git does not carry
 ([What a clean checkout is missing](BUILDING.md#what-a-clean-checkout-is-missing)).
 `cpack -C Release` in the build directory then writes
-`Snap64Recomp-1.1.8-win64.zip` ([step 13](BUILDING.md#13-package)).
+`Snap64Recomp-1.1.9-win64.zip` ([step 13](BUILDING.md#13-package)).
 
 <a id="how-i-made-it"></a>
 ## How it was made
@@ -560,7 +568,7 @@ None of this would exist without:
 * Jack and Beans, the team at HAL Laboratory who made the game. Their name,
   shown in the game's opening and at the head of its credits, gave me the
   name I use here. It is on the title screen's credits line,
-  `JackandBeans (Snap64 Recomp) · v1.1.8`, with the port's name and version
+  `JackandBeans (Snap64 Recomp) · v1.1.9`, with the port's name and version
   ([the game's history](docs/HISTORY.md)).
 * [Video Game Esoterica](https://www.youtube.com/@VideoGameEsoterica), whose video on the port,
   ["Pokemon Snap Recomp Out NOW! More Pokemon PC Ports"](https://youtu.be/1ds9leciGU4?si=iLBwSeI-OqSO8NsI), asked

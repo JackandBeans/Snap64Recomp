@@ -191,8 +191,15 @@ UnkStruct800BEDF8* func_800AA38C(s32);
  *                11 Buffering, 12 Overscan Crop, 13 Cutscene Fix (also
  *                read by the intro and title patches), 14 Photo Detail, 15 VC
  *                Recolor. The bank is full: field 16, Wide HUD, is the
- *                byte at +0x4D (MBOX_FIELD maps it there).
+ *                byte at +0x4D, field 17, Pokemon Detail, the byte at
+ *                +0x4F, field 18, HUD, the byte at +0x41 and field 19,
+ *                Preset, the byte at +0x42 (MBOX_FIELD maps them there).
  *   +0x18  u32  SCRATCH_GRAPHICS_GOBJ, the patch's own (see below)
+ *   +0x41  u8   GRAPHICS field 18, HUD: 0 Original, 1 Film Only, 2 Off
+ *               (settings.h hud); the host reads it at every sprite draw
+ *   +0x42  u8   GRAPHICS field 19, Preset: 0 Original, 1 Enhanced, 2 Custom;
+ *               the page's own (snap_preset_now), no setting: the host
+ *               never reads it
  *   +0x1C  u32  SCRATCH_HELP_ITEM, the patch's own
  *   +0x20  u32  SOUND sequence word
  *   +0x28  u8   SOUND fields 0..5, through +0x2D (sfx_volume_patch.c reads
@@ -213,6 +220,8 @@ UnkStruct800BEDF8* func_800AA38C(s32);
  *   +0x4C  u8   host-owned: the BGM players' mute (src/overlay_hook.cpp)
  *   +0x4D  u8   GRAPHICS field 16, Wide HUD: the film counter and the side
  *               icons at the wide picture's edges (settings.h wide_hud)
+ *   +0x4F  u8   GRAPHICS field 17, Pokemon Detail: a far model drawn from its
+ *               near lists (settings.h pokemon_detail); the host reads it
  *   +0x5F4 u32  host-owned: the ticks a mod's notice has left to show (+0xE0 and +0xE4 are the fine slides', rect_tags.cpp)
  *               (snap64_notice), counted down by Icons_UpdateDefault
  *   +0x5FC u32  host-owned: the notices sent, so a new one replaces the old
@@ -325,9 +334,12 @@ UnkStruct800BEDF8* func_800AA38C(s32);
 #define SNAP_GFX_ASSETS    0x80C01000
 
 #define MBOX_SEQ     (*(volatile u32*) (SNAP_GFX_MAILBOX + 0x4))
-/* The GRAPHICS value bytes: fields 0..15 at +0x08, and field 16 (Wide HUD)
- * at +0x4D, since +0x18 is the pointer word below. */
-#define MBOX_FIELD(i) (*(volatile u8*) ((i) < 16 ? SNAP_GFX_MAILBOX + 0x8 + (i) : SNAP_GFX_MAILBOX + 0x4D))
+/* The GRAPHICS value bytes: fields 0..15 at +0x08, field 16 (Wide HUD) at
+ * +0x4D, since +0x18 is the pointer word below, field 17 (Pokemon Detail)
+ * at +0x4F (+0x4E is the sky's), field 18 (HUD) at +0x41 and field 19
+ * (Preset) at +0x42. On one line: a continued line does not survive this
+ * file's CRLF checkout under IDO. */
+#define MBOX_FIELD(i) (*(volatile u8*) ((i) < 16 ? SNAP_GFX_MAILBOX + 0x8 + (i) : (i) == 16 ? SNAP_GFX_MAILBOX + 0x4D : (i) == 17 ? SNAP_GFX_MAILBOX + 0x4F : (i) == 18 ? SNAP_GFX_MAILBOX + 0x41 : SNAP_GFX_MAILBOX + 0x42))
 /* Moved off +0x16 when the GRAPHICS bank grew to sixteen fields (+0x08..
  * +0x17): field 14 (Photo Detail) now lives where the selection byte did.
  * Not +0x1F, the first free-looking byte -- that is the low byte of the
@@ -402,6 +414,28 @@ UnkStruct800BEDF8* func_800AA38C(s32);
  * sit past the Mods page's (menu_assets.cpp BaseCount+328 and +329). */
 #define STR_HUD_LABEL   358
 #define STR_HUD_DESC    359
+/* "Pokemon Detail": a far model drawn from its near lists (settings.h
+ * pokemon_detail), the eighteenth Graphics row. Its two ids follow the
+ * Autosave row's (menu_assets.cpp BaseCount+440 and +441). */
+#define STR_PKMN_LABEL   470
+#define STR_PKMN_DESC    471
+/* "HUD": the film counter and the button and item icons shown, Film Only
+ * or Off in a course (settings.h hud), the Graphics page's eleventh row,
+ * right under Wide HUD, and its nineteenth field. Its label, its Film Only value
+ * and its help lines follow the Pokemon Detail row's (menu_assets.cpp
+ * BaseCount+442..+444). */
+#define STR_HUDSHOW_LABEL  472
+#define STR_FILM_ONLY      473
+#define STR_HUDSHOW_DESC   474
+/* "Preset": the Graphics page's first row and twentieth field, the page's
+ * own (no setting): Original, Enhanced, or Custom when the rows the presets
+ * set match neither (snap_preset_value). Its label, its Enhanced and Custom
+ * values and its help lines follow the HUD row's (menu_assets.cpp
+ * BaseCount+445..+448). */
+#define STR_LOOK_LABEL     475
+#define STR_ENHANCED       476
+#define STR_CUSTOM         477
+#define STR_LOOK_DESC      478
 /* A mod's notice over a course (snap64_notice; menu_assets.cpp BaseCount+330):
  * one boxed strip the host stages, shown by the HUD's own update below
  * while the ticks at +0xE0 last. */
@@ -826,7 +860,7 @@ static s32 snap_mouse_on_sprite(SObj* sobj, s32 margin) {
  * the MODS item stands there (snap_option_labels), so the dispatcher can
  * tell it from B, which comes back as OPT_RETURN as well. */
 #define OPT_MODS       6
-#define PAGE_ITEMS     17
+#define PAGE_ITEMS     20
 /* The stock Options list's own rhythm: first row at 73, sixteen rows of
  * pitch, six rows on screen -- the Graphics page reads as the same menu.
  * The rest scroll into view, which the edge arrows announce. */
@@ -1770,43 +1804,48 @@ static void snap_tint(GObj* gobj, u8 r, u8 g, u8 b) {
  * (+0x400, +0x480, +0x4E0; the scratch area runs to +0x1000, where the
  * strings' directory begins), and put its mailbox field at +0x4D, since
  * +0x18 is the pointer word. +0x00..+0x7F are free now. */
-#define PAGE_LABEL(i)  (*(volatile u32*) (SCRATCH_ARRAYS + 0x400 + (i) * 4))  /* GObj*, 17 */
+#define PAGE_LABEL(i)  (*(volatile u32*) (SCRATCH_ARRAYS + 0x400 + (i) * 4))  /* GObj*, 20 of 32 */
 #define PAGE_VALUE_BASE (SCRATCH_ARRAYS + 0x480)                                /* the mouse indexes it by row */
-#define PAGE_VALUE(i)  (*(volatile u32*) (PAGE_VALUE_BASE + (i) * 4))         /* GObj*, 17 */
+#define PAGE_VALUE(i)  (*(volatile u32*) (PAGE_VALUE_BASE + (i) * 4))         /* GObj*, 20 of 24 */
 #define PAGE_HIDDEN(i) (*(volatile u32*) (SCRATCH_ARRAYS + 0x80 + (i) * 4))   /* SObj*, 64 */
 #define LIST_LABEL(i)  (*(volatile u32*) (SCRATCH_ARRAYS + 0x180 + (i) * 4))  /* SObj*, 8 */
 #define LIST_HELP(i)   (*(volatile u32*) (SCRATCH_ARRAYS + 0x1A0 + (i) * 4))  /* SObj*, 8 */
 #define PAGE_ARROW_UP  (*(volatile u32*) (SCRATCH_ARRAYS + 0x1C0))            /* GObj* */
 #define PAGE_ARROW_DN  (*(volatile u32*) (SCRATCH_ARRAYS + 0x1C4))            /* GObj* */
 /* The Graphics page's entry snapshot of the mailbox value bytes, by field
- * index, for B to restore. Seventeen bytes for seventeen fields, one per
- * row array slot. */
-#define PAGE_ENTRY(i)  (*(volatile u8*)  (SCRATCH_ARRAYS + 0x4E0 + (i)))       /* u8, 17 */
+ * index, for B to restore. Twenty bytes for twenty fields, one per
+ * row array slot; the notice's words begin at +0x4F4, so twenty is the
+ * most this home holds. */
+#define PAGE_ENTRY(i)  (*(volatile u8*)  (SCRATCH_ARRAYS + 0x4E0 + (i)))       /* u8, 20 of 20: full */
 
-/* The page's seventeen rows, in display order. Each row cycles one mailbox
+/* The page's twenty rows, in display order. Each row cycles one mailbox
  * field and shows one label, one value set and one description; the maps
  * below are functions so nothing needs a table in a coroutine frame. */
 static s32 snap_row_field(s32 row) {
     switch (row) {
+        /* The preset, which sets the rows snap_preset_value names. */
+        case 0:  return 19;   /* Preset */
         /* The display. */
-        case 0:  return 0;    /* Render Scale */
-        case 1:  return 8;    /* Super Sampling */
-        case 2:  return 1;    /* Anti-Aliasing */
-        case 3:  return 3;    /* Frame Rate */
-        case 4:  return 7;    /* Fullscreen */
-        case 5:  return 11;   /* Buffering */
-        case 6:  return 10;   /* Color Depth */
+        case 1:  return 0;    /* Render Scale */
+        case 2:  return 8;    /* Super Sampling */
+        case 3:  return 1;    /* Anti-Aliasing */
+        case 4:  return 3;    /* Frame Rate */
+        case 5:  return 7;    /* Fullscreen */
+        case 6:  return 11;   /* Buffering */
+        case 7:  return 10;   /* Color Depth */
         /* The picture. */
-        case 7:  return 2;    /* Widescreen */
-        case 8:  return 16;   /* Wide HUD */
-        case 9:  return 12;   /* Overscan Crop */
-        case 10: return 4;    /* 2D Detail */
-        case 11: return 5;    /* Filter */
-        case 12: return 9;    /* Texture Filter */
-        case 13: return 6;    /* Dither */
+        case 8:  return 2;    /* Widescreen */
+        case 9:  return 16;   /* Wide HUD */
+        case 10: return 18;   /* HUD */
+        case 11: return 12;   /* Overscan Crop */
+        case 12: return 4;    /* 2D Detail */
+        case 13: return 5;    /* Filter */
+        case 14: return 9;    /* Texture Filter */
+        case 15: return 6;    /* Dither */
         /* The fixes. */
-        case 14: return 13;   /* Cutscene Fix */
-        case 15: return 14;   /* Photo Detail */
+        case 16: return 13;   /* Cutscene Fix */
+        case 17: return 14;   /* Photo Detail */
+        case 18: return 17;   /* Pokemon Detail */
         default: return 15;   /* Jynx Recolor */
     }
 }
@@ -1831,7 +1870,10 @@ static s32 snap_field_label(s32 field) {
         case 13: return STR_INTRO_LABEL;
         case 14: return STR_PHOTO_LABEL;
         case 15: return STR_JYNX_LABEL;
-        default: return STR_HUD_LABEL;
+        case 16: return STR_HUD_LABEL;
+        case 17: return STR_PKMN_LABEL;
+        case 18: return STR_HUDSHOW_LABEL;
+        default: return STR_LOOK_LABEL;
     }
 }
 
@@ -1853,7 +1895,10 @@ static s32 snap_field_desc(s32 field) {
         case 13: return STR_INTRO_DESC;
         case 14: return STR_PHOTO_DESC;
         case 15: return STR_JYNX_DESC;
-        default: return STR_HUD_DESC;
+        case 16: return STR_HUD_DESC;
+        case 17: return STR_PKMN_DESC;
+        case 18: return STR_HUDSHOW_DESC;
+        default: return STR_LOOK_DESC;
     }
 }
 
@@ -1902,6 +1947,8 @@ static s32 snap_value_count(s32 field) {
         case 4:  return 3;   /* 2D Detail */
         case 5:  return 3;   /* Filter */
         case 10:  return 3;   /* Color Depth: Auto, Standard, High */
+        case 18:  return 3;   /* HUD: Original, Film Only, Off */
+        case 19:  return 3;   /* Preset: Original, Enhanced, Custom */
         default: return 2;   /* the on/off pairs */
     }
 }
@@ -1925,10 +1972,56 @@ static s32 snap_value_str(s32 field, s32 v) {
         case 9: return (v == 0) ? STR_AUTHENTIC : STR_SMOOTH;
         case 10: return (v == 0) ? STR_AUTO : (v == 1) ? STR_STANDARD : STR_HIGH;
         case 11: return (v == 0) ? STR_DOUBLE : STR_TRIPLE;
+        case 18: return (v == 0) ? STR_ORIGINAL : (v == 1) ? STR_FILM_ONLY : STR_OFF;
+        case 19: return (v == 0) ? STR_ORIGINAL : (v == 1) ? STR_ENHANCED : STR_CUSTOM;
         default: return v ? STR_ON : STR_OFF;  /* Widescreen, Dither, Fullscreen,
                                                 * Overscan Crop, Cutscene Fix,
-                                                * Photo Detail, Jynx Recolor, Wide HUD */
+                                                * Photo Detail, Jynx Recolor, Wide HUD,
+                                                * Pokemon Detail */
     }
+}
+
+/* The Preset row (field 19): each preset's value for a field it sets, or -1
+ * for one it leaves as the player has it (Fullscreen, Buffering, Color
+ * Depth, HUD, Overscan Crop, 2D Detail, Filter, Texture Filter, Dither, and
+ * Jynx Recolor, which changes a Pokemon's look, not the picture's). Original
+ * is the defaults as shipped, the game as it was made. Enhanced turns the
+ * improvements on: Anti-Aliasing 8x (held by the host to what the card
+ * carries, fit_msaa), the display's own frame rate, Widescreen, Wide HUD,
+ * Cutscene Fix, Photo Detail and Pokemon Detail. Render Scale stays Auto
+ * (the window's height in whole multiples of 240) and Super Sampling Off,
+ * the costliest row, in both. */
+static s32 snap_preset_value(s32 preset, s32 field) {
+    switch (field) {
+        case 0:  return 0;                 /* Render Scale: Auto */
+        case 8:  return 0;                 /* Super Sampling: Off */
+        case 1:  return preset ? 3 : 0;    /* Anti-Aliasing: Off, 8x */
+        case 3:  return preset ? 1 : 0;    /* Frame Rate: Original, Display */
+        case 2:                            /* Widescreen */
+        case 16:                           /* Wide HUD */
+        case 13:                           /* Cutscene Fix */
+        case 14:                           /* Photo Detail */
+        case 17: return preset ? 1 : 0;    /* Pokemon Detail */
+        default: return -1;
+    }
+}
+
+/* Which preset the rows match now: 0 Original, 1 Enhanced, 2 Custom. */
+static s32 snap_preset_now(void) {
+    s32 p;
+    s32 f;
+    for (p = 0; p < 2; p++) {
+        for (f = 0; f < 19; f++) {
+            const s32 want = snap_preset_value(p, f);
+            if ((want >= 0) && (MBOX_FIELD(f) != want)) {
+                break;
+            }
+        }
+        if (f == 19) {
+            return p;
+        }
+    }
+    return 2;
 }
 
 /* Scrolls the window: rows [top, top+PAGE_VISIBLE) sit at the eight fixed
@@ -2132,7 +2225,10 @@ static void snap_graphics_page(void) {
     }
     /* Same seat as the item help: cores at (1,1) inside the strip, so the
      * sprite sits one up-left of the stock text position (50,172). */
-    descStrip = snap_make_strip(STR_DESC + 0, 49, 171);
+    descStrip = snap_make_strip(snap_row_desc(0), 49, 171);
+
+    /* The Preset row shows which preset the rows match as the page opens. */
+    MBOX_FIELD(19) = snap_preset_now();
 
     for (i = 0; i < PAGE_ITEMS; i++) {
         field = snap_row_field(i);
@@ -2320,6 +2416,19 @@ static void snap_graphics_page(void) {
             snap_swap_strip(descStrip, snap_row_desc(sel));
             snap_ui_sound(SND_MOVE);
         }
+        else if ((navRight || navLeft) && (snap_row_field(sel) == 19)) {
+            /* The Preset row: Right goes to Enhanced unless it is there,
+             * Left to Original unless it is there (each from Custom too),
+             * and the rows the preset sets take its values at once. */
+            v = navRight ? ((MBOX_FIELD(19) == 1) ? 0 : 1) : ((MBOX_FIELD(19) == 0) ? 1 : 0);
+            for (i = 0; i < 19; i++) {
+                if (snap_preset_value(v, i) >= 0) {
+                    MBOX_FIELD(i) = snap_preset_value(v, i);
+                }
+            }
+            MBOX_FIELD(19) = v;
+            moved = 2;
+        }
         else if (navRight) {
             field = snap_row_field(sel);
             v = MBOX_FIELD(field) + 1;
@@ -2341,7 +2450,22 @@ static void snap_graphics_page(void) {
 
         if (moved) {
             snap_ui_sound(SND_MOVE);
-            snap_swap_strip((GObj*) PAGE_VALUE(sel), snap_value_str(snap_row_field(sel), MBOX_FIELD(snap_row_field(sel))));
+            if (moved == 2) {
+                /* Every row's value, the preset's rows among them. */
+                for (i = 0; i < PAGE_ITEMS; i++) {
+                    snap_swap_strip((GObj*) PAGE_VALUE(i), snap_value_str(snap_row_field(i), MBOX_FIELD(snap_row_field(i))));
+                }
+            }
+            else {
+                snap_swap_strip((GObj*) PAGE_VALUE(sel), snap_value_str(snap_row_field(sel), MBOX_FIELD(snap_row_field(sel))));
+                /* A row a preset sets may leave both presets, or match one
+                 * again: the Preset row says so. */
+                v = snap_preset_now();
+                if (v != MBOX_FIELD(19)) {
+                    MBOX_FIELD(19) = v;
+                    snap_swap_strip((GObj*) PAGE_VALUE(0), snap_value_str(19, v));
+                }
+            }
             MBOX_SEQ = MBOX_SEQ + 1;
         }
 
@@ -3503,7 +3627,12 @@ static void snap_game_page(void) {
             cr = snap_page_mouse(&mouse, sel, 0, GAME_ROWS, GAME_ROWS, PAGE_VALUE_BASE, -1,
                                  &navUp, &navDown, &side, &mouseA, &mouseB);
             if (cr >= 0) {
-                if (side < 0) {
+                if (cr >= GAME_VALUE_ROWS) {
+                    /* Restart Game and Exit Game have no value to step: a
+                     * click on the row is A, so the first asks and the
+                     * second answers, as on the Mods page's Restart row. */
+                    mouseA = 1;
+                } else if (side < 0) {
                     navLeft = 1;
                 } else if (side > 0) {
                     navRight = 1;

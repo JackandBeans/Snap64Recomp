@@ -18,7 +18,12 @@ here should be assumed untried.
   macOS build is made and run on GitHub's virtual Mac on every release
   candidate (`BUILDING.md`, step 15): there it boots to the intro, plays the
   Beach with its photos scored and loads a mod, natively and under Rosetta
-  2; no physical Mac has run it. Since 1.1.6 an Android app, a beta, is
+  2. One physical Mac has reported, an Intel MacBook Pro with Iris Plus
+  graphics on macOS 26.7.1: 1.1.8 could not be played on it, and with the
+  five fixes antwakhub made there (pull request #42, in 1.1.9) the Beach
+  played with its photos scored. 1.1.9 itself has not run on a physical Mac,
+  and no Apple Silicon Mac has reported.
+  Since 1.1.6 an Android app, a beta, is
   built from the same tree (`BUILDING.md`, step 16): it has run on one
   phone, a Samsung Galaxy S25 Ultra (Snapdragon 8 Elite, Adreno 830,
   Android 15) in Samsung's Remote Test Lab, where the boot, a mod, the
@@ -46,7 +51,7 @@ here should be assumed untried.
   here before they are published (`BUILDING.md`, "To cut a release"). The
   Android APK is signed with the release key here, so it carries no GitHub
   build record.
-* Version `1.1.8`, typed once in `CMakeLists.txt` and shown in the title
+* Version `1.1.9`, typed once in `CMakeLists.txt` and shown in the title
   bar, the log banner, the credits line, the executable's file properties and
   the ZIP's name. `CHANGELOG.md` says what each release changed.
 * Licensed under the GPLv3 (`LICENSE`); `NOTICE.md` lists every third-party
@@ -98,9 +103,13 @@ here should be assumed untried.
   catch (Anti-Aliasing, Color Depth, Render Scale, and the floor where
   nothing is left to lower) with the start after it, and ends two starts
   early to check the question that follows.
-  On the 1.1.8 executable built here (SHA-256 beginning `6bec1a64`), run
-  without diagnostics in the environment, the suite passed 47 of 47 checks in
-  1489 seconds, and the station's 5 of 5 in 488; the 1.1.7 executable had
+  On the 1.1.9 executable built here (SHA-256 beginning `56eec861`), run
+  without diagnostics in the environment, the suite passed 46 of 47 checks in
+  1493 seconds, and the station's 5 of 5 in 488. The one failure was the
+  speed check, whose 45 photos at 3x did not all score as the 1x run's; run
+  again with the score check alone, it scored the same 45 photos at both
+  speeds (7 checks of 7 in 560 seconds). The 1.1.8 executable had passed 47
+  of 47 in 1489 and the station's 5 in 488, the 1.1.7 executable had
   passed 39 of 39 in 1414 and the station's 5 in 488, the 1.1.6 executable had
   passed 33 of 33 in 1227 and the station's 5 in 488, the 1.1.5 executable had passed 33 of 33 in 1226 and the station's
   5 in 488, the 1.1.4 executable had passed 29 of 29 in 1150 and the station's

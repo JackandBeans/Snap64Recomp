@@ -21,7 +21,9 @@ build; [step 14](#14-linux-build-experimental) is the Linux one, which has
 been built and started under WSL and not yet run on real Linux hardware;
 [step 15](#15-macos-build-githubs-mac) is the macOS one, which carries the
 glue a community Apple Silicon build proved and is built by a workflow on
-GitHub's Mac, because I have no Mac: no build of this tree has run on one
+GitHub's Mac, because I have no Mac: one physical Mac, an Intel one, has
+built and run 1.1.8 with the fixes now in this tree (pull request #42), and
+no Apple Silicon Mac has run it
 yet; [step 16](#16-android-cross-build-experimental) is the Android one,
 an app built around the port as an Android library, which has run on
 Google's emulator and on one phone, a Galaxy S25 Ultra in Samsung's Remote
@@ -733,8 +735,10 @@ threads locked destroyed mutexes at exit (their objects are never
 destroyed now); and the virtual machine woke a plain 16.7 ms sleep 61 ms
 late, so the game ran at 13 retraces a second (the VI and timer threads
 take macOS's time-constraint scheduling policy and wait with
-`mach_wait_until`, measured at 0.04 ms). No physical Mac has run the
-build.
+`mach_wait_until`, measured at 0.04 ms). The first physical Mac to report,
+an Intel MacBook Pro, showed five faults that the checks on GitHub's Mac
+had not (pull request #42, by antwakhub; fixed in 1.1.9, see the
+CHANGELOG). No Apple Silicon Mac has reported.
 
 ### 16. Android cross build (experimental)
 

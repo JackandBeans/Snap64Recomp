@@ -1961,6 +1961,10 @@ static void write_setting_bytes(const Settings &s) {
     write_u8(MailboxAddr + 0x17, s.jynx_vc ? 1 : 0);
     // Field 16, Wide HUD, past the full bank (the patch's MBOX_FIELD maps it).
     write_u8(MailboxAddr + 0x4D, s.wide_hud ? 1 : 0);
+    // Field 17, Pokemon Detail (+0x4E is the sky's).
+    write_u8(MailboxAddr + 0x4F, s.pokemon_detail ? 1 : 0);
+    // Field 18, HUD: 0 Original, 1 Film Only, 2 Off.
+    write_u8(MailboxAddr + 0x41, static_cast<uint8_t>(std::clamp(s.hud, 0, 2)));
     // The SOUND bank's six value bytes, read live by the patched audio
     // functions (volumes as straight percentages) and edited by the SOUND
     // page.
@@ -2275,6 +2279,10 @@ void stage_menu_strings(uint8_t* rdram) {
     static const char* const ptrShowDesc[2] = { "Auto hides it once a key or pad is used.", "Always keeps it up where a click works." };
     // The GAME page's Autosave row (ids BaseCount+438, +439).
     static const char* const autosaveDesc[2] = { "Saves by itself each time you come back", "to the lab with new photos or progress." };
+    // The GRAPHICS page's Pokemon Detail row (ids BaseCount+440, +441).
+    static const char* const pkmnDetailDesc[2] = { "On: Pokemon far away look as detailed as", "they do up close. Off: as the cartridge." };
+    static const char* const hudDesc[2] = { "Off hides the film counter and the", "icons; Film Only keeps the counter." };
+    static const char* const lookDesc[2] = { "Original is the game as it was made.", "Enhanced turns every improvement on." };
     static const char* const sticksDesc[2] = { "Normal aims with the left stick, the", "right does the C buttons. Swapped flips." };
     // The CONTROLS page's Pad Preset row (ids BaseCount+358..+361): its
     // label, its values Standard and N64 (Auto is the Graphics page's), its
@@ -2393,7 +2401,25 @@ void stage_menu_strings(uint8_t* rdram) {
     constexpr uint32_t AutosaveBase = PtrShowBase + PtrShowStrings;   // +438, +439
     constexpr uint32_t AutosaveStrings = 2;
     static_assert(AutosaveBase == BaseCount + 438, "graphics_menu_patch.c STR_AUTOSAVE_LABEL is 468");
-    constexpr uint32_t StringCount = AutosaveBase + AutosaveStrings;   // +328, +329: Wide HUD; +330: a mod's notice; +331..+342: the GAME page; +343..+353: the Controls pages' polish; +354..+357: the Pointer row, moved out of the options bank; +358..+361: the Pad Preset row; +362..+389: the touch rows; +390, +391: the Pad Preset's Auto value with Auto's pick; +392..+394: the Button Setup page's rows for the port's own entries, +395..+397 their help lines, +398..+403 their values; +404..+431: the speeds' steps of five; +432..+435: the speeds' 5 to 20; +436, +437: the Pointer Shows row; +438, +439: the Autosave row
+    // The GRAPHICS page's Pokemon Detail row: its label and its description
+    // (graphics_menu_patch.c STR_PKMN_LABEL); its values are the shared Off
+    // and On.
+    constexpr uint32_t PkmnDetailBase = AutosaveBase + AutosaveStrings;   // +440, +441
+    constexpr uint32_t PkmnDetailStrings = 2;
+    static_assert(PkmnDetailBase == BaseCount + 440, "graphics_menu_patch.c STR_PKMN_LABEL is 470");
+    // The GRAPHICS page's HUD row: its label, its Film Only value and its
+    // description (graphics_menu_patch.c STR_HUDSHOW_LABEL); Original and Off
+    // are the shared values.
+    constexpr uint32_t HudBase = PkmnDetailBase + PkmnDetailStrings;   // +442..+444
+    constexpr uint32_t HudStrings = 3;
+    static_assert(HudBase == BaseCount + 442, "graphics_menu_patch.c STR_HUDSHOW_LABEL is 472");
+    // The GRAPHICS page's Preset row: its label, its Enhanced and Custom
+    // values and its description (graphics_menu_patch.c STR_LOOK_LABEL);
+    // Original is the shared value.
+    constexpr uint32_t PresetBase = HudBase + HudStrings;   // +445..+448
+    constexpr uint32_t PresetStrings = 4;
+    static_assert(PresetBase == BaseCount + 445, "graphics_menu_patch.c STR_LOOK_LABEL is 475");
+    constexpr uint32_t StringCount = PresetBase + PresetStrings;   // +445..+448: the Preset row; +442..+444: the HUD row; +440, +441: the Pokemon Detail row; +328, +329: Wide HUD; +330: a mod's notice; +331..+342: the GAME page; +343..+353: the Controls pages' polish; +354..+357: the Pointer row, moved out of the options bank; +358..+361: the Pad Preset row; +362..+389: the touch rows; +390, +391: the Pad Preset's Auto value with Auto's pick; +392..+394: the Button Setup page's rows for the port's own entries, +395..+397 their help lines, +398..+403 their values; +404..+431: the speeds' steps of five; +432..+435: the speeds' 5 to 20; +436, +437: the Pointer Shows row; +438, +439: the Autosave row
     static_assert(0x8 + StringCount * 8 <= PixelsAddr - DirectoryAddr, "the directory's entries run into the first strip");
     static_assert(TouchBase == BaseCount + 315 + ThumbBands + 39, "the touch rows' strings follow the Pad Preset row's");
     static_assert(PresetAutoBase == BaseCount + 390, "graphics_menu_patch.c STR_PRESET_AUTO_STD is 420");
@@ -2545,6 +2571,77 @@ void stage_menu_strings(uint8_t* rdram) {
             w = strip.width;
             h = strip.height;
         }
+        else if (id == PkmnDetailBase) {
+            strip = compose("Pokemon Detail");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == PkmnDetailBase + 1) {
+            strip = compose_lines(pkmnDetailDesc[0], pkmnDetailDesc[1]);
+            for (const char* line : pkmnDetailDesc) {
+                // Said loudly, as the Autosave row's lines are.
+                const int ink = ink_width(compose_help(line));
+                if (ink > ModsHelpInkWidth) {
+                    printf("[SNAP-MENU] ERROR: the Pokemon Detail help line \"%s\" is %d texels, past the box's %d\n",
+                           line, ink, ModsHelpInkWidth);
+                    fflush(stdout);
+                }
+            }
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == HudBase) {
+            strip = compose("HUD");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == HudBase + 1) {
+            strip = compose("< Film Only >");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == HudBase + 2) {
+            strip = compose_lines(hudDesc[0], hudDesc[1]);
+            for (const char* line : hudDesc) {
+                // Said loudly, as the Autosave row's lines are.
+                const int ink = ink_width(compose_help(line));
+                if (ink > ModsHelpInkWidth) {
+                    printf("[SNAP-MENU] ERROR: the HUD help line \"%s\" is %d texels, past the box's %d\n",
+                           line, ink, ModsHelpInkWidth);
+                    fflush(stdout);
+                }
+            }
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == PresetBase) {
+            strip = compose("Preset");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == PresetBase + 1) {
+            strip = compose("< Enhanced >");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == PresetBase + 2) {
+            strip = compose("< Custom >");
+            w = strip.width;
+            h = strip.height;
+        }
+        else if (id == PresetBase + 3) {
+            strip = compose_lines(lookDesc[0], lookDesc[1]);
+            for (const char* line : lookDesc) {
+                const int ink = ink_width(compose_help(line));
+                if (ink > ModsHelpInkWidth) {
+                    printf("[SNAP-MENU] ERROR: the Preset help line \"%s\" is %d texels, past the box's %d\n",
+                           line, ink, ModsHelpInkWidth);
+                    fflush(stdout);
+                }
+            }
+            w = strip.width;
+            h = strip.height;
+        }
         else if (id == AutosaveBase) {
             strip = compose("Autosave");
             w = strip.width;
@@ -2623,8 +2720,13 @@ void stage_menu_strings(uint8_t* rdram) {
             h = strip.height;
         }
         else if (id == BaseCount + 55) {
-            strip = compose_lines("Skips the clipped frame of two intros.",
-                                  "Todd and Pikachu go fully off the title.");
+            // Cutscene Fix's four fixes: the clipped frame of two intros, the
+            // opening movie's river (patches/src/movie_water_patch.c), and the
+            // title's movers and effect particles, such as a sleeping
+            // Vileplume's smoke, going fully off (src/fx_tags.cpp). The lines
+            // are 199 and 183 texels of the box's ModsHelpInkWidth (226).
+            strip = compose_lines("No clipped intro frame; movie river flows.",
+                                  "Todd, Pikachu and smoke go fully off.");
             w = strip.width;
             h = strip.height;
         }
@@ -3289,10 +3391,10 @@ void stage_menu_strings(uint8_t* rdram) {
         }
 
         // The touch rows' strings, and the speeds' steps of five and the
-        // Pointer Shows and Autosave rows after them, go to their own home:
+        // Pointer Shows, Autosave and Pokemon Detail rows after them, go to their own home:
         // the cursor is theirs until this string is written.
         const bool touchHome = ((id >= TouchBase) && (id < TouchBase + TouchStrings)) ||
-                               ((id >= SpeedBase) && (id < AutosaveBase + AutosaveStrings));
+                               ((id >= SpeedBase) && (id < PresetBase + PresetStrings));
         if (touchHome) {
             std::swap(cursor, touchCursor);
         }
@@ -6019,6 +6121,11 @@ void poll_menu_mailbox(uint8_t* rdram) {
         s.jynx_vc = read_u8_mail(MailboxAddr + 0x17) != 0;
         // Read by the sprite wrappers on every draw (src/rect_tags.cpp).
         s.wide_hud = read_u8_mail(MailboxAddr + 0x4D) != 0;
+        // Consumed by RT64 as Photo Detail and Jynx Recolor are: the
+        // config push copies it into userConfig.snapNearDetail.
+        s.pokemon_detail = read_u8_mail(MailboxAddr + 0x4F) != 0;
+        // Read by the sprite wrapper on every draw (src/rect_tags.cpp).
+        s.hud = std::min<int>(read_u8_mail(MailboxAddr + 0x41), 2);
     }
 
     apply_graphics_settings();

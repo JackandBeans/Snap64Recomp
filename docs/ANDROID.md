@@ -14,7 +14,8 @@ untried.
   phone cannot run it.
 * A GPU with a Vulkan 1.2 driver. On real devices two of Qualcomm's chips
   have run the app: the Adreno 830 (the Snapdragon 8 Elite) and the Adreno
-  740 (an AYN Thor, on a test build of the fixes in 1.1.8). Other Adreno
+  740 (an AYN Thor, on a test build of the fixes in 1.1.8), and a player's
+  phone with an Exynos 2400 has run 1.1.8 (issue 39). Other Adreno
   chips, Mali (most Samsung Exynos phones and Google's Pixels) and PowerVR
   are untried, and so is how fast the game runs on any other phone. A
   device whose driver offers less than Vulkan 1.2 is told so at start, in
@@ -228,6 +229,11 @@ it named two faults, one after the other. On the test build with both
 fixed, on Nov 14 2026, the game ran and the first course was played. Both
 fixes are in 1.1.8 (CHANGELOG, 1.1.8).
 
+On a phone, by a player: doctoroftardis's phone with an Exynos 2400 ended
+1.1.7 at every start with an anti-aliasing message (issue 39). On 1.1.8 the
+game started and played, also with every setting at its highest, as the
+reporter wrote on Nov 18 2026.
+
 [BUILDING.md, step 16](../BUILDING.md#16-android-cross-build-experimental)
 has every run with its numbers.
 
@@ -236,10 +242,7 @@ Not tried yet:
 * a Bluetooth or USB pad;
 * the touch controls on a real screen, by a hand, and their feel;
 * Gyro Aim with a phone's own gyroscope, in a hand;
-* any GPU but the Adreno 830 and the Adreno 740;
-* 1.1.8's answer to a graphics setting a phone cannot carry, on a real
-  phone: 1.1.7 showed the fault on a player's phone with an Exynos 2400
-  (issue 39), and the fix has run on the emulator only;
+* any GPU but the Adreno 830, the Adreno 740 and the Exynos 2400's;
 * Android 10 to 14.
 
 ## Known limits

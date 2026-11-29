@@ -1,5 +1,234 @@
 # Changelog
 
+## 1.1.9 -- 2026-11-30
+
+* The Graphics page opens on a Preset row. Original keeps every row as
+  shipped, the game as it was made. Enhanced turns the improvements on in one
+  step: Widescreen, Wide HUD, Cutscene Fix, Photo Detail and Pokemon Detail,
+  Anti-Aliasing 8x (lowered by the port when the graphics card cannot carry
+  it), and the display's own frame rate; Super Sampling stays off, as it
+  costs the most frames. The row says Custom once a row it sets is changed.
+  JackandBeans asked for it: a new player cannot know which rows play best,
+  and misses fixes such as the opening movie's flowing river.
+* The Graphics page gains a HUD row: Original, Film Only or Off. Film Only
+  hides the button and item icons in a course and keeps the film counter;
+  Off hides the counter too. Both hold with the camera raised; the
+  viewfinder, its reticle and a Pokémon's name always show (asked for by
+  JackandBeans).
+* Fast Forward is Off until a player picks a speed on the Controls page.
+  JackandBeans saw players hold the right shoulder button by accident and
+  speed up their game. Slow Motion was already Off. A settings file that
+  held 3x, the old default, now holds Off: a player who used 3x picks it
+  again on the Controls page. 2x and 4x are kept.
+* On a Mac with an Intel GPU, 1.1.8 could not be played (pull request #42,
+  by antwakhub, on an Intel MacBook Pro with Iris Plus graphics: the first
+  physical Mac to report). It crashed at its first frame. Started with
+  `RT64_NO_GPU_TIMESTAMPS=1` it ran, but Oak's check recognized no Pokémon,
+  the viewfinder never lit its red dot or said "NEW POKÉMON", the Beach
+  tutorial never paused for the Pidgey, so the stick, the zoom and the
+  shutter stayed locked, and terrain hid no Pokémon. antwakhub found five
+  causes on that Mac and fixed each. Four are in plume's Metal backend,
+  where upstream plume has them too, and one is in RT64:
+  - The crash. plume read the GPU's timestamps through `mutableBytes`,
+    which only a mutable `NSData` answers, and Intel's driver returns an
+    immutable one. They are read with `bytes` now, no further than the
+    data's length.
+  - The red dot, "NEW POKÉMON" and the tutorial. A clear of part of a
+    target draws a rectangle with a pipeline and a depth state of its own.
+    plume then put back its record of what had been bound before, so the
+    next draws skipped binding their own state and ran with the clear's:
+    after a color clear, no depth test and no depth written. The record is
+    reset after such a clear now, and the next draw binds its own state.
+  - The depth the game clears to. Without residency sets, which need macOS
+    15 and an Apple GPU, plume named the textures a draw reaches through
+    an argument buffer (`useResource`) at the pass's end, after the draws,
+    and on Intel a texture reached that way read as zeros. The copy from
+    color to depth that loads the game's own depth clear read zeros. They
+    are named before each draw and dispatch now.
+  - Naming the pass's own depth target that way stopped the pass writing
+    depth on Intel. A pass's own targets are skipped now.
+  - Terrain and the photo check. On Intel's driver a fragment function
+    with a second color output and a depth output writes no depth unless
+    the pipeline's blend reads the second output. RT64's pixel shader has
+    both, and its opaque draws had blending off, so none wrote depth:
+    terrain hid nothing, and the photo check counted no pixels. Such a
+    pipeline now multiplies the color by the second output's alpha, which
+    the shader sets to exactly 1.0 when alpha blending is off, so the
+    picture is the same.
+  Two additions were made on top of antwakhub's commits. The last fix
+  applies only where the Mac's GPU is not Apple's, so an Apple Silicon Mac
+  keeps the pipelines it had. And after a clear of part of a target,
+  plume's record keeps the depth clip mode, the winding and the stencil
+  reference, which such a clear never sets.
+  Tried by antwakhub on that Mac (macOS 26.7.1, an Intel build of 1.1.8
+  with the five fixes): the Beach played by hand, where the tutorial paused
+  for the Pidgey, the controls unlocked, terrain hid Pokémon and Oak's
+  check recognized and scored the photos. On the scoring tape
+  (`tools/replays/eval.inputs`) the depth images no longer hashed as
+  empty, and the first photo's five Pokémon counted 195, 5, 0, 0 and 27
+  unobstructed pixels where the Windows build counts 279, 6, 0, 0 and 26;
+  the tape was recorded on another save and drifts on theirs. GPU
+  timestamps were on, and Metal's API validation reported no error. Not
+  yet built or run on a Mac: the two additions. No Apple Silicon Mac has
+  reported. The clear fix and the timestamp fix run there too, and on
+  macOS 14 the two `useResource` fixes as well. Whether an Apple Silicon
+  Mac had the red dot fault in 1.1.8 is not known: the check on GitHub's
+  virtual Mac scores the Beach's photos and does not look at the dot.
+* In the opening movie, the river's water stopped moving about 3.3 seconds
+  in.
+  JackandBeans found it on Nov 28. It is the cartridge's own data, read
+  from the ROM and not seen on a console: the river's water is node 220 of
+  the 226 in the movie's scenery, four materials, each with a texture
+  script of 1860 frames. The script holds the water's cycle of 100 frames
+  three times over. The scroll runs from -0.0833 to -0.1667 in the first
+  cycle, and the keys of the second and third repeat -0.1667 without going
+  back to -0.0833, so the water stands still from frame 100, which the
+  movie, playing at half speed, reaches after 200 ticks. The blend pulse
+  goes on to frame 300 and then holds too. The River course has the same
+  water, with the same texture sizes, the same two scroll numbers and the
+  same pulse in a script of one cycle, and its blocks set the script's
+  time from the world timer on every tick, wrapped at 100
+  (`func_800E270C_5FEBC`), so there it never stops. Cutscene Fix, off by
+  default, now also starts each of the four scripts again when it reaches
+  frame 100, in the movie's director (`func_800E4B4C_A0C0DC`), so the
+  first cycle plays for the whole movie as the course plays it. One cycle
+  moves the texture by exactly its own height, 32 texels, and ends on the
+  blend it began with, so by the numbers frame 100 draws as frame 0 does.
+  Off, the movie is the cartridge's. Checked on this build, the movie
+  played twice from a start with no input, with statistics on. With the
+  fix off, the renderer counted scrolling textures for about the movie's
+  first 3.3 seconds and then none but another texture's one short step.
+  With it on, it counted them in every report to the movie's end, at the
+  same rate, and the share it left unplaced did not rise (35 to 36 percent
+  in both runs). The river is in view in the opening shot, while the
+  cartridge still moves it, and again in the last wide shots, where the
+  cartridge's stands still. JackandBeans watched both runs.
+* Pokemon Detail, a new row on the Graphics page, off by default (the
+  menu's letters have no accent). A far Pokémon looked coarse and then
+  gained detail as the ride came near; JackandBeans saw it on the Beach's
+  Pidgeys on Nov 28. It is the
+  cartridge's own doing: every Pokémon in a course has two models of each
+  part, a near one and a far one, and each part's display list picks by
+  depth with two branches in a row on one vertex, the near one first
+  (`pidgey_part3_draw`: `gsSPBranchLessZraw` to `part3_draw_near`, then to
+  `part3_draw_far`). The Pidgey's far body is 22 triangles in one texture
+  where the near one is 53 in two. At the console's 320x240 the far model
+  covers few pixels; at a high resolution the step shows. On, the renderer
+  takes the near branch whenever it is refused and the far branch after it
+  would pass, so the near model is drawn wherever the far one would be.
+  The far limit still decides whether a part is drawn at all, so a Pokémon
+  appears and disappears at the cartridge's distance. Off, the branches
+  are taken as before. Checked with the scoring tape
+  (`tools/replays/eval.inputs`), off and on, on the build that had the
+  renderer's change and the setting but not yet the row: the 45 score
+  lines were the same in both runs and the same as the reference, the 49
+  photos the game rendered were identical file for file, and with the
+  setting on the far Pidgeys were drawn with their feather texture, wing
+  detail and feet.
+  JackandBeans then turned the row on by hand on a copy of his own save
+  and settings and rode the Beach: the swap began with the row, and the
+  setting was saved. Read in the code and not measured in a run: the
+  distance at which a Pokémon appears. Not checked: the other courses. In the decompilation's
+  data only Pokémon models use these branches, 61 with near and far
+  lists and Magikarp, so no scenery changes.
+* A sleeping Vileplume's smoke on the River vanished near any edge of the
+  view while much of each puff still showed. JackandBeans found it on
+  Nov 26. It is the cartridge's own rule, on a 4:3 screen as well:
+  `fx_draw` drops a particle whole once its projected center leaves the
+  picture, and never looks at the particle's size, so a large puff goes at
+  once when its middle crosses the edge. Cutscene Fix, off by default, now
+  also keeps each such particle until all of it has left the picture. On
+  the scene's pass, each of the four bounds grows by twice the particle's
+  projected half-size, so a puff whose last sliver crosses the edge between
+  two of the game's frames is still in the next frame's list, and the
+  renderer slides it off. A puff past the left or top edge is drawn as a
+  scissored rectangle whose texture start moves with the cut, so what shows
+  is its own texels. Each axis has its own room: the growth is cut only
+  where a kept particle's far corner would pass the game's 12-bit
+  coordinate field, and never below the particle's own size. At the
+  Original frame rate, a particle too large even for that keeps the
+  cartridge's bound; at 4:3, 16:9 and 21:9 the River's largest puffs are
+  less than half that size. The Pokémon detector's pass keeps the
+  cartridge's bounds, and the photo's own pick of the particles it records
+  is untouched, so a photo keeps what the cartridge would. Off, the bounds
+  are the cartridge's. With `SNAP_STATS` set, the log says every ten
+  seconds how many particles the center test dropped while part of them
+  still showed, by effect, and how many of those were too large for the
+  fix. Checked on Nov 28 with this build on the River, on a tape that holds
+  the view on the sleeping Vileplume, with Frame Rate at 240, in three
+  runs: 4:3 with the fix off, 4:3 with it on, and 16:9 with it on. With
+  the fix off, the game's own edge test dropped a puff with part of it
+  still in the picture 56 times (39 at the top, 10 at the left, 6 at the
+  right, 1 at the bottom), and no puff was drawn with its center past an
+  edge. With it on, the same test kept 58 (39 at the top, 12 at the left,
+  7 at the right), the renderer drew puffs with their centers past an edge
+  in 80 game frames, and none vanished at an edge while any of it showed;
+  at 16:9 the corners kept 25 such frames (14 at the top right, 11 at the
+  top left) and dropped none. The left, right and bottom cases rest on the
+  game's edge-test lines, not on pictures: from this tape's views the rock
+  bank and the ledge hide the smoke there, and the bottom gave one case
+  each way. Only the River was run.
+* With Frame Rate set to anything but Original, a puff cut by the top of
+  the picture stepped once per game frame while the rest of the smoke
+  glided between them. JackandBeans saw it on Nov 28; 1.1.8 does the same.
+  The game cuts a rectangle that crosses the top or left edge and moves its
+  texture start by the cut, and the port's frames between the game's moved
+  the rectangle but kept that frame's texture start. While the port draws
+  frames between the game's, the scene's effects are now written 392
+  pixels lower and 352 further right than the game puts them and moved
+  back by the same amount, so no cut falls inside the picture and the puff
+  glides out whole, at the left edge too. The detector's passes and the
+  Original frame rate are drawn as before, with Cutscene Fix on or off.
+  What else changes at the game's own frames: a puff an edge cuts maps its
+  texture from where the puff truly starts, at most 1/32 of a texel from
+  where the cartridge's rounding put it; and in a 4:3 picture the renderer
+  no longer stretches a puff that ends within a pixel of the right or
+  bottom edge out to that edge, as 1.1.8 did (RT64's snap for rectangles
+  near the scissor's edge leaves any rectangle the port has moved where it
+  was put). A puff larger than the room the shift leaves is still kept,
+  but while its far side is past the game's 12-bit field its texture can
+  step slightly between frames; the largest corner in the River runs
+  reached 3,672 of the field's 4,095. Checked in the same three runs: all
+  1,623 drawings between the game's frames of a puff crossing the top or
+  the left edge were drawn whole past the edge and blended between the
+  game's two frames (at 4:3, 151 with the fix off and 803 with it on; at
+  16:9, 669), and none was cut at the edge or held; read the same way, a
+  run of the build without this change had 247 such drawings cut at the
+  top. No puff was drawn out of place, and no far corner reached the
+  field's end. In the 4:3 runs, one game frame had a puff end at the last
+  whole pixel of the right edge, where 1.1.8 would have stretched it to
+  the edge; the log's whole pixels cannot say by how much, and what the
+  console itself draws there is not checked. The texture-start figure
+  above is calculated from the game's rounding, not measured. Only the
+  River was run.
+* With Frame Rate set to anything but Original, a sleeping Vileplume's smoke
+  on the River met the Cubone rock behind it in steps: where the rock cut a
+  puff, the cut jumped once per game frame while the puff itself glided.
+  JackandBeans saw it on Nov 29; 1.1.8 does the same. The game draws each
+  particle as one flat card at one depth, so nearer scenery cuts a puff with
+  a hard edge, on the console as well. Between the game's frames the
+  renderer blended such a rectangle's corners and its color, but kept the
+  newer frame's depth, so the depth test against the rock changed only at
+  the game's frames. The renderer now keeps last frame's depth beside last
+  frame's rectangle, and the shader blends the depth as it blends the color.
+  On the game's own frames the weight is 1, so the Original frame rate draws
+  as before. `SNAP_FX_DEPTH_BLEND=0` turns the blend off for a comparison.
+  JackandBeans watched a trial build on the River and saw the rock's cut
+  glide. The cause is read from the code; the rock itself was not measured.
+  The shader is one source for Direct3D 12, Vulkan and Metal; only Direct3D
+  12 was run. Still open: a puff's own picture changes in steps as it rises,
+  which looks like the game's own animation frames.
+* On the Game page, a mouse click on Restart Game or Exit Game did nothing.
+  JackandBeans found it on Nov 29, in a course. The click chose the row and
+  no more, where the Mods page's Restart row takes a click. The Game page's
+  code was the same in 1.1.8. A click on either row is now the A button: the
+  first click asks, the second answers.
+* 1.1.8's fix for the Android app that ended at every start on a phone with
+  an Exynos 2400 (#39) has now run on that phone. doctoroftardis, who
+  reported it, wrote on Nov 18 2026 that 1.1.8 starts and plays, and that it
+  kept working with every setting at its highest. Until then the fix had run
+  on Android's emulator only. No code changed for it in 1.1.9.
+
 ## 1.1.8 -- 2026-11-16
 
 * On an AYN Thor the Android app closed as the game began to draw (#36,
@@ -166,8 +395,8 @@
   variable on a folder with no `.git` (and "unknown" with it empty),
   flatpak-builder 1.4.2 read the manifest with the variable in it, and in a
   small test build it handed a variable set that way to the build's
-  commands. The Flatpak itself is built on GitHub, and that run has not
-  happened yet.
+  commands. The Flatpak itself is built on GitHub: in the 1.1.8 release run
+  the bundle, installed and started there, printed the release's commit.
 * The Android paths check (`tools/android/paths_check.py`) failed twice on
   the APK of the 1.1.7 release page, both times in its own steps. Its "Don't
   ask again" path waited for the game's start by reading the log the "Not

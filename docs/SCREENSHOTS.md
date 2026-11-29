@@ -10,13 +10,13 @@ them.
 
 ## The title
 
-<a href="screenshots/01s-title-118.png"><img src="screenshots/01s-title-118.png" width="640" alt="The title screen"></a>
+<a href="screenshots/01t-title-119.png"><img src="screenshots/01t-title-119.png" width="640" alt="The title screen"></a>
 
 **The title screen.** The game's own title with the port's "Recomp" wordmark
 under it, the copyright block, and the port's credits line
-(`JackandBeans (Snap64 Recomp) · v1.1.8`) set in the game's own lettering.
+(`JackandBeans (Snap64 Recomp) · v1.1.9`) set in the game's own lettering.
 The same picture from each earlier release, `01-title.png` for 1.0.0 and
-`01b` to `01r` for 1.0.1 to 1.1.7, stays in the folder for that release's
+`01b` to `01s` for 1.0.1 to 1.1.8, stays in the folder for that release's
 page.
 
 <a href="screenshots/02-title-menu.png"><img src="screenshots/02-title-menu.png" width="640" alt="The title menu with the Snap Station entry"></a>
@@ -104,6 +104,13 @@ Station row between Save File and Exit Game, a second switch for the title
 screen's own Snap Station item; 1.1.4 took it out, and 1.1.7 added
 Autosave. The picture was taken on the 1.1.7 build.
 
+
+<a href="screenshots/33-graphics-page-preset-119.png"><img src="screenshots/33-graphics-page-preset-119.png" width="640" alt="The Graphics page, 1.1.9: the new Preset row chosen, with its help line"></a>
+
+**The Graphics page, 1.1.9.** The page now opens on a Preset row. Original
+is the game as it was made, Enhanced turns the improvements on in one step,
+and the row says Custom, as here, once a row it sets is changed. The picture
+was taken by the 1.1.9 build itself, on a tape that opens the page.
 
 <a href="screenshots/32-graphics-page-cutscene-118.png"><img src="screenshots/32-graphics-page-cutscene-118.png" width="640" alt="The Graphics page, 1.1.8: the Cutscene Fix row chosen and set to On, with its help line"></a>
 
