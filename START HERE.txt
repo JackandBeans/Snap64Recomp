@@ -69,8 +69,8 @@ The key on the left, the N64 control it stands for on the right.
     F10            widescreen
     F8             frame interpolation
     P              save the photo on screen to photos/
-    Tab (held)     fast forward, 3x as shipped (Controls > Fast Forward);
-                   on a pad, the right shoulder button
+    Tab (held)     fast forward, once you pick its speed (Controls > Fast
+                   Forward); on a pad, the right shoulder button
     Space (held)   slow motion, off as shipped (Controls > Slow Motion);
                    on a pad, the left stick pressed in
 

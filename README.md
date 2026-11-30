@@ -173,8 +173,13 @@ every one in full.
 
 * **Settings inside the game.** The port adds Graphics, Sound, Controls,
   Mods and Game pages to the game's own Options screen, drawn in the game's own
-  font. The Graphics page has seventeen rows in three groups, the
-  display, the picture and the fixes, from Render Scale to Jynx Recolor.
+  font. The Graphics page has twenty rows: a Preset, then three groups,
+  the display, the picture and the fixes, from Render Scale to Jynx
+  Recolor.
+* **A Graphics Preset.** The Graphics page opens on a Preset row. Original
+  is the game as it was made. Enhanced turns the improvements on in one
+  step: Widescreen, Wide HUD, Cutscene Fix, Photo Detail, Pokemon Detail,
+  Anti-Aliasing and the display's own frame rate.
 * **Widescreen** shows more of the course: a wider field of view that
   fills the window's own shape, 16:9, the Deck's 16:10 or an ultrawide 21:9,
   not a stretched picture. The title, the lab and the menus stay 4:3.
@@ -191,10 +196,15 @@ every one in full.
 * **Fast forward and slow motion**, each while a key is held. The console's
   own clocks run faster or slower, so the game steps through the same
   frames it would have anyway, with the same scores and the same saves.
+  Both are off until you pick a speed on the Controls page.
 * **Photo export.** P, or the pad's right stick pressed in, saves the photo
   on screen as a PNG at the game's own resolution.
 * **Photo Detail** shows Oak's photos and the album from the renderer's
   full-resolution render, instead of the console's 320x210 pixels.
+* **Pokemon Detail** draws a far Pokémon from its near model, so it no
+  longer gains detail as the ride comes close. Off by default.
+* **A HUD row** hides the button and item icons in a course, or the film
+  counter too, for a clear view.
 * **The Snap Station** was the 1999 kiosk that printed your photos as a
   sheet of sixteen stickers. The port emulates it on controller port 4,
   from the cartridge's own code for it, and Print gives you the sheet as
@@ -202,7 +212,9 @@ every one in full.
 * **Two things the re-releases changed**, reproduced and off by default.
   One is the Virtual Console's Jynx recolor. The other is a Cutscene Fix
   for the one frame the console drew from inside the player model, at the
-  end of two intros.
+  end of two intros. Cutscene Fix also lets Pikachu and the Zero-One leave
+  the title screen whole, keeps the opening movie's river flowing, and
+  keeps a sleeping Vileplume's smoke until all of it has left the picture.
 * **Linux and the Steam Deck.** A native Linux build, played on a Deck in
   Desktop Mode and in Gaming Mode. The Windows build also runs under Proton
   ([STEAM-DECK.md](docs/STEAM-DECK.md)).
@@ -266,7 +278,8 @@ On a pad, the right stick pressed in saves the photo on screen, and Select
 opens the port's Options.
 
 Hold Tab, or the right shoulder button, for fast forward. Hold Space, or
-press the left stick in, for slow motion. A tap on Esc opens the port's
+press the left stick in, for slow motion. Each works once you have picked
+its speed on the Controls page. A tap on Esc opens the port's
 Options on almost any screen. Esc held for a second and released asks
 whether to quit. From a pad, Exit Game, on the Game page of the Options
 screen, quits.

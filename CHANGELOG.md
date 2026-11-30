@@ -68,9 +68,14 @@
   empty, and the first photo's five Pokémon counted 195, 5, 0, 0 and 27
   unobstructed pixels where the Windows build counts 279, 6, 0, 0 and 26;
   the tape was recorded on another save and drifts on theirs. GPU
-  timestamps were on, and Metal's API validation reported no error. Not
-  yet built or run on a Mac: the two additions. No Apple Silicon Mac has
-  reported. The clear fix and the timestamp fix run there too, and on
+  timestamps were on, and Metal's API validation reported no error. After
+  the release antwakhub built 1.1.9 from source on that Mac and ran the
+  Mac checks natively, so the two additions have run there: the boot
+  check, the check under Metal's API validation with no failed assertion,
+  and the scoring ride, in step with Windows for all 15 ride photos. The
+  first start with an empty shader cache stalled for about 12 seconds.
+  The release's own Mac file has not run on a physical Mac. No Apple
+  Silicon Mac has reported. The clear fix and the timestamp fix run there too, and on
   macOS 14 the two `useResource` fixes as well. Whether an Apple Silicon
   Mac had the red dot fault in 1.1.8 is not known: the check on GitHub's
   virtual Mac scores the Beach's photos and does not look at the dot.
